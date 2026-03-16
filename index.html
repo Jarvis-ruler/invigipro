@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Exam Invigilation Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">⬛</span>
+        <span class="logo-text">InvigilateIQ</span>
+      </div>
+      <p class="header-sub">Exam Room Assignment System</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="tab-nav" role="tablist">
+      <button class="tab-btn active" data-tab="teachers">Teachers</button>
+      <button class="tab-btn" data-tab="rooms">Rooms & Exams</button>
+      <button class="tab-btn" data-tab="assign">Assignments</button>
+      <button class="tab-btn" data-tab="export">Export PDF</button>
+    </nav>
+
+    <!-- TEACHERS TAB -->
+    <div class="tab-panel active" id="tab-teachers">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-label">Add teacher manually</div>
+            <div class="form-grid two">
+              <div class="fg"><label>Full name</label><input id="t-name" type="text" placeholder="Dr. Anjali Singh"></div>
+              <div class="fg"><label>Age</label><input id="t-age" type="number" placeholder="45" min="21" max="70"></div>
+            </div>
+            <div class="form-grid two">
+              <div class="fg"><label>Designation</label>
+                <select id="t-desg">
+                  <option value="">Select designation</option>
+                  <option value="Professor">Professor</option>
+                  <option value="Associate Professor">Associate Professor</option>
+                  <option value="Assistant Professor">Assistant Professor</option>
+                </select>
+              </div>
+              <div class="fg"><label>Department</label><input id="t-dept" type="text" placeholder="Computer Science"></div>
+            </div>
+            <button class="btn primary" onclick="addTeacher()">Add teacher</button>
+          </div>
+
+          <div class="card">
+            <div class="card-label">Upload from Excel / CSV</div>
+            <div class="info-box">Columns required: <code>Name, Age, Designation, Department</code></div>
+            <div class="upload-zone" id="teacher-drop" onclick="document.getElementById('teacherFile').click()" ondragover="dragOver(event)" ondrop="dropFile(event,'teacher')">
+              <div class="upload-icon">📄</div>
+              <p class="upload-title">Click or drag to upload</p>
+              <p class="upload-sub">Supports .csv and .xlsx files</p>
+            </div>
+            <input type="file" id="teacherFile" accept=".csv,.xlsx,.xls" style="display:none" onchange="handleTeacherFile(event)">
+            <div id="teacher-csv-preview"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-label">Share Google Form</div>
+            <p class="muted-text">Create a Google Form with Name, Age, Designation, Department fields. Paste your form link below to share with teachers. After they fill it, export responses as CSV and upload above.</p>
+            <div class="input-with-btn" style="margin-top:12px;">
+              <input id="gform-url" type="text" placeholder="https://forms.google.com/your-form-link">
+              <button class="btn" onclick="copyLink()">Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card stretch">
+            <div class="card-label">Teacher roster <span class="count-badge" id="teacher-count">0</span></div>
+            <div id="teacher-list" class="list-area">
+              <div class="empty-msg">No teachers added yet</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROOMS TAB -->
+    <div class="tab-panel" id="tab-rooms">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-label">Add room manually</div>
+            <div class="form-grid three">
+              <div class="fg"><label>Room name / number</label><input id="r-name" type="text" placeholder="Room 101"></div>
+              <div class="fg"><label>Floor</label><input id="r-floor" type="number" placeholder="1" min="0" max="30"></div>
+              <div class="fg"><label>Student strength</label><input id="r-strength" type="number" placeholder="40" min="1"></div>
+            </div>
+            <button class="btn primary" onclick="addRoom()">Add room</button>
+          </div>
+
+          <div class="card">
+            <div class="card-label">Upload rooms from Excel / CSV</div>
+            <div class="info-box">Columns required: <code>Room, Floor, Strength</code> (or "Students")</div>
+            <div class="sample-link">
+              <a href="#" onclick="downloadRoomSample(event)">⬇ Download sample room template</a>
+            </div>
+            <div class="upload-zone" id="room-drop" onclick="document.getElementById('roomFile').click()" ondragover="dragOver(event)" ondrop="dropFile(event,'room')">
+              <div class="upload-icon">🏫</div>
+              <p class="upload-title">Click or drag to upload room file</p>
+              <p class="upload-sub">Supports .csv and .xlsx files</p>
+            </div>
+            <input type="file" id="roomFile" accept=".csv,.xlsx,.xls" style="display:none" onchange="handleRoomFile(event)">
+            <div id="room-csv-preview"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-label">Add exam</div>
+            <div class="form-grid two">
+              <div class="fg"><label>Exam / subject name</label><input id="e-name" type="text" placeholder="Mathematics – Sem 4"></div>
+              <div class="fg"><label>Date</label><input id="e-date" type="date"></div>
+            </div>
+            <div class="form-grid two">
+              <div class="fg"><label>Start time</label><input id="e-time" type="time"></div>
+              <div class="fg"><label>Duration (hrs)</label><input id="e-dur" type="number" placeholder="3" min="1" max="6"></div>
+            </div>
+            <button class="btn primary" onclick="addExam()">Add exam</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="card stretch">
+            <div class="card-label">Rooms <span class="count-badge" id="room-count">0</span></div>
+            <div id="room-list" class="list-area"><div class="empty-msg">No rooms added yet</div></div>
+          </div>
+          <div class="card" style="margin-top:16px;">
+            <div class="card-label">Exams <span class="count-badge" id="exam-count">0</span></div>
+            <div id="exam-list" class="list-area"><div class="empty-msg">No exams added yet</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ASSIGNMENTS TAB -->
+    <div class="tab-panel" id="tab-assign">
+      <div class="card settings-card">
+        <div class="card-label">Assignment settings</div>
+        <div class="form-grid three">
+          <div class="fg">
+            <label>Max students per invigilator</label>
+            <input id="a-threshold" type="number" value="40" min="10" max="120">
+          </div>
+          <div class="fg">
+            <label>Filter by exam</label>
+            <select id="a-exam"><option value="">All exams</option></select>
+          </div>
+          <div class="fg" style="justify-content:flex-end;align-items:flex-end;display:flex;">
+            <button class="btn primary full-w" onclick="generateAssignments()">Generate assignments</button>
+          </div>
+        </div>
+        <div class="rule-box">
+          <div class="rule"><span class="rule-dot teal"></span> Older teachers → lower floors</div>
+          <div class="rule"><span class="rule-dot blue"></span> Strength > threshold → 2 invigilators</div>
+          <div class="rule"><span class="rule-dot amber"></span> Professors preferred for large rooms</div>
+        </div>
+      </div>
+
+      <div class="metrics-row" id="metrics-row" style="display:none">
+        <div class="metric-card"><div class="mval" id="m-rooms">0</div><div class="mlbl">Rooms assigned</div></div>
+        <div class="metric-card"><div class="mval" id="m-teachers">0</div><div class="mlbl">Teachers deployed</div></div>
+        <div class="metric-card"><div class="mval" id="m-students">0</div><div class="mlbl">Total students</div></div>
+        <div class="metric-card"><div class="mval" id="m-double">0</div><div class="mlbl">Double-invigilated</div></div>
+      </div>
+
+      <div id="assignment-output"></div>
+    </div>
+
+    <!-- EXPORT TAB -->
+    <div class="tab-panel" id="tab-export">
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-label">Export settings</div>
+            <div class="fg" style="margin-bottom:12px;"><label>Institution name</label><input id="inst-name" type="text" placeholder="ABC University, Kolkata"></div>
+            <div class="fg" style="margin-bottom:12px;"><label>Exam session</label><input id="session-name" type="text" placeholder="End Semester – November 2025"></div>
+            <div class="fg" style="margin-bottom:16px;"><label>Superintendent name (optional)</label><input id="super-name" type="text" placeholder="Prof. XYZ"></div>
+            <button class="btn success full-w" onclick="exportPDF()">Export as HTML (print to PDF)</button>
+            <p class="muted-text" style="margin-top:10px;font-size:12px;">Open the downloaded file in your browser → Ctrl+P → Save as PDF</p>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-label">Export preview</div>
+            <div id="export-preview" class="export-preview-area">
+              <div class="empty-msg">Generate assignments first, then export.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>InvigilateIQ · Exam Room Assignment System · Built for Indian Universities</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
